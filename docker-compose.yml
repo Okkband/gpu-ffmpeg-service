@@ -1,0 +1,23 @@
+# GPU 服务器上的部署示例（需已安装 nvidia-container-toolkit）
+# 启动：docker compose up -d --build
+services:
+  gpu-ffmpeg:
+    build: .
+    image: gpu-ffmpeg-service
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    environment:
+      API_KEY: "${API_KEY:-}"            # 建议设置；业务方请求带 X-API-Key 头
+      MAX_CONCURRENT_JOBS: "4"           # NVENC 并发路数（消费级卡受驱动会话数限制，专业卡可调高）
+      RETENTION_SECONDS: "21600"         # 产物保留 6 小时
+      # PUBLIC_BASE_URL: "http://<本机IP>:9000"   # 设置后结果里附 absolute_url
+    volumes:
+      - /data/gpu-ffmpeg:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

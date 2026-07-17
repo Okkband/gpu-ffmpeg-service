@@ -47,8 +47,15 @@ curl -H 'X-API-Key: 你的密钥' -o out.mp4 'http://<host>:9000/v1/files/<job_i
 
 ## 鉴权
 
-设置了环境变量 `API_KEY` 后，除 `/healthz` 外所有请求必须带请求头
-`X-API-Key: <密钥>`，否则 401。未设置则不校验（仅限内网环境）。
+除 `/healthz` 外所有请求必须带请求头 `X-API-Key: <密钥>`，否则 401。
+
+key 的来源优先级（启动日志会标明本次用的是哪种）：
+
+1. 环境变量 `API_KEY`（生产推荐，显式注入）
+2. `<DATA_DIR>/.api_key` 文件（首次启动自动生成一把随机 key 写入，权限 0600；重启复用，单实例零配置即可有鉴权）
+3. 若 `<DATA_DIR>` 不可写（如只读挂载），退化为每次启动在内存里生成临时 key（重启会变）
+
+env 未设时启动日志会 WARNING 一条并打印本次 key，方便运维捞。
 
 **本服务面向内网业务，请勿直接暴露公网**（接口会按调用方给的 URL 拉取文件）。
 
@@ -308,7 +315,7 @@ nvidia-container-toolkit 按镜像内 `NVIDIA_DRIVER_CAPABILITIES=compute,video,
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `API_KEY` | 空（不鉴权） | 设置后要求 `X-API-Key` 头 |
+| `API_KEY` | 自动生成并写入 `<DATA_DIR>/.api_key` | 显式设置后覆盖自动生成的 key（生产推荐） |
 | `VIDEO_ENCODER` | `auto` | `auto`/`h264_nvenc`/`hevc_nvenc`/`libx264` |
 | `NVENC_PRESET` | `p5` | NVENC 预设 p1(快)~p7(好) |
 | `HWACCEL` | `auto` | `auto`=NVENC 可用时对视频输入启用 NVDEC 解码；`off` 关闭 |

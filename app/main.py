@@ -195,3 +195,18 @@ def download(job_id: str, name: str):
 def _startup():
     logger.info("[startup] encoder=%s gpu=%s data_dir=%s workers=%s",
                 active_encoder(), gpu_info(), config.DATA_DIR, config.MAX_CONCURRENT_JOBS)
+    src = config.API_KEY_SOURCE
+    if src == "env":
+        logger.info("[startup] api_key=env（来自 API_KEY 环境变量）")
+    elif src == "file":
+        logger.info("[startup] api_key=file（读取 %s/.api_key）", config.DATA_DIR)
+    elif src == "generated":
+        logger.warning(
+            "[startup] 未设置 API_KEY env，已生成随机 key 并写入 %s/.api_key。"
+            "调用方请带上： X-API-Key: %s",
+            config.DATA_DIR, config.API_KEY)
+    else:  # ephemeral
+        logger.warning(
+            "[startup] API_KEY env 未设且 %s/.api_key 不可写，本次使用临时随机 key（重启会变）。"
+            "调用方请带上： X-API-Key: %s",
+            config.DATA_DIR, config.API_KEY)

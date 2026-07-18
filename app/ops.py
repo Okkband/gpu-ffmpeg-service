@@ -89,9 +89,13 @@ def _progress_cb(job: Job, total_seconds: float):
 
 def _normalize_clip(job: Job, src: str, dst: str, w: int, h: int, fps: str,
                     quality: int, preset: str, audio_bitrate: str = "192k",
-                    timeout: float = 1800) -> None:
-    vf = (f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
-          f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps},format=yuv420p")
+                    timeout: float = 1800, fit: str = "contain") -> None:
+    if fit == "cover":
+        vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,"
+              f"crop={w}:{h},setsar=1,fps={fps},format=yuv420p")
+    else:
+        vf = (f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+              f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps={fps},format=yuv420p")
     enc = [*encode_args(quality=quality, preset=preset),
            "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "44100", "-ac", "2",
            "-movflags", "+faststart"]
@@ -122,7 +126,7 @@ def op_normalize(job: Job, p) -> dict:
     h = _even(p.height or sh)
     fps = p.fps or probe_fps_str(src)
     dst = os.path.join(job.out_dir, "normalized.mp4")
-    _normalize_clip(job, src, dst, w, h, fps, p.quality, p.preset, p.audio_bitrate)
+    _normalize_clip(job, src, dst, w, h, fps, p.quality, p.preset, p.audio_bitrate, fit=p.fit)
     return {"files": [_register_output(job, dst)]}
 
 
@@ -150,7 +154,7 @@ def op_concat(job: Job, p) -> dict:
         norms = []
         for i, sp in enumerate(srcs):
             np_ = os.path.join(job.dir, f"norm_{i}.mp4")
-            _normalize_clip(job, sp, np_, w, h, fps, p.quality, p.preset)
+            _normalize_clip(job, sp, np_, w, h, fps, p.quality, p.preset, fit=p.fit)
             norms.append(np_)
     else:
         norms = srcs

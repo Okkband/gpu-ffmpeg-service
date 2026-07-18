@@ -174,13 +174,16 @@ curl -F file=@video.mp4 http://<host>:9000/v1/uploads
   "fps": "30",                        // 省略则保源帧率（上限60），支持 "30000/1001"
   "quality": 18,                      // x264 CRF / NVENC CQ，默认 18
   "preset": "veryfast",               // 仅 libx264 回退时生效
-  "audio_bitrate": "192k"
+  "audio_bitrate": "192k",
+  "fit": "contain"                    // contain(默认)=保比缩放+黑边居中；cover=保比放大+居中裁切铺满(无黑边)
 }
 ```
 
-行为与主项目 `_ff_normalize_clip` 一致：`scale=保比缩放 + pad 黑边居中 + setsar=1 +
-fps + yuv420p`，音频统一 AAC 44.1k 立体声，无音轨自动铺静音，输出 `+faststart`。
-尾帧规格化（`_normalize_tail`）即 `width/height=目标, fps="30"` 的本接口。
+- `fit=contain`（默认，向后兼容）：`scale=保比缩放(decrease) + pad 黑边居中`，源比例与目标不符时留黑边。
+- `fit=cover`：`scale=保比放大(increase) + crop 居中裁切铺满`，无黑边，与主项目 `_ff_normalize_clip`
+  的实际行为一致（广告片管线全程无黑边的前提）——需要无黑边输出时传此值。
+- 两种 fit 之外统一：`setsar=1 + fps + yuv420p`，音频统一 AAC 44.1k 立体声，无音轨自动铺静音，输出 `+faststart`。
+- 尾帧规格化（`_normalize_tail`）即 `width/height=目标, fps="30"` 的本接口。
 
 ### POST /v1/jobs/concat
 
@@ -192,7 +195,8 @@ fps + yuv420p`，音频统一 AAC 44.1k 立体声，无音轨自动铺静音，�
   "width": null, "height": null,       // 统一规格，默认取第一段
   "fps": null,                         // 默认取第一段实际帧率（保 60fps 不砍）
   "quality": 18,
-  "normalize": true                    // false=各段已同规格（省每段一遍编码）
+  "normalize": true,                   // false=各段已同规格（省每段一遍编码）
+  "fit": "contain"                     // normalize=true 时各段的归一方式，同 /v1/jobs/normalize 的 fit
 }
 ```
 

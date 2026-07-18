@@ -4,7 +4,7 @@
 """
 
 import re
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -71,6 +71,8 @@ class NormalizeRequest(BaseJobRequest):
     quality: int = Field(18, ge=1, le=51, description="x264 CRF / NVENC CQ")
     preset: str = "veryfast"
     audio_bitrate: str = "192k"
+    fit: Literal["contain", "cover"] = Field(
+        "contain", description="contain=保比缩放+黑边居中填满（默认，向后兼容）；cover=保比放大+居中裁切铺满，无黑边")
 
     @field_validator("fps")
     @classmethod
@@ -91,6 +93,8 @@ class ConcatRequest(BaseJobRequest):
     quality: int = Field(18, ge=1, le=51)
     preset: str = "veryfast"
     normalize: bool = Field(True, description="false=各段已同规格，硬切直接 copy 拼接（最快）")
+    fit: Literal["contain", "cover"] = Field(
+        "contain", description="normalize=true 时各段的归一方式；contain=黑边填满（默认），cover=裁切铺满无黑边")
 
     @field_validator("transitions")
     @classmethod
